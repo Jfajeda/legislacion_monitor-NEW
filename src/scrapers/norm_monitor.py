@@ -8,6 +8,8 @@ from typing import List, Dict, Any, Optional
 from pathlib import Path
 import logging
 
+from src.scrapers.http_utils import is_safe_url
+
 logger = logging.getLogger(__name__)
 
 HASH_CACHE_PATH = Path('data/content_hashes.json')
@@ -89,6 +91,20 @@ class NormMonitor:
         
         return publications
     
+    @staticmethod
+    def _content_hash(response) -> str:
+        """Calcula un hash SHA-256 del contenido normalizado.
+
+        Normaliza los espacios en blanco del texto para reducir falsos
+        positivos de 'cambio' derivados de diferencias de formato irrelevantes.
+        """
+        try:
+            text = response.text
+            normalized = ' '.join(text.split())
+            return hashlib.sha256(normalized.encode('utf-8')).hexdigest()
+        except Exception:
+            return hashlib.sha256(response.content).hexdigest()
+
     def _check_norm(self, norm: Dict) -> Optional[Dict[str, Any]]:
         """Check if a norm URL is reachable and detect content changes via hash."""
         headers = {
@@ -98,12 +114,17 @@ class NormMonitor:
         url = norm.get('url', '')
         name = norm.get('name', '')
         
+        if not is_safe_url(url):
+            logger.warning(f"  URL no segura, omitida: {name} ({url})")
+            return None
+        
         try:
             response = requests.get(url, headers=headers, timeout=15, allow_redirects=True)
             
             if response.status_code == 200:
-                # Compute content hash for change detection
-                content_hash = hashlib.sha256(response.content).hexdigest()
+                # Hash sobre el texto normalizado para reducir falsos positivos
+                # por elementos volatiles (espacios en blanco variables, etc.).
+                content_hash = self._content_hash(response)
                 previous_hash = self._hashes.get(url)
                 changed = previous_hash is not None and content_hash != previous_hash
                 is_new = previous_hash is None

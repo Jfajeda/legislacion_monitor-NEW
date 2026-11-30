@@ -6,6 +6,7 @@ Legislacion Monitor - Web Interface
 import sys
 import os
 import logging
+import secrets
 import threading
 from functools import wraps
 
@@ -18,7 +19,7 @@ from pathlib import Path
 from src.scrapers.norm_monitor import NormMonitor
 from src.scrapers.alerts_monitor import AlertsMonitor
 from src.database import Database
-from src.config import Config
+from src.config import Config, DEFAULT_CATEGORIES
 
 # --- Logging --------------------------------------------------------------
 
@@ -33,17 +34,30 @@ app = Flask(__name__)
 app.secret_key = os.environ.get('FLASK_SECRET_KEY', os.urandom(32).hex())
 
 # --- Autenticación básica para endpoints sensibles -------------------------
+# Las credenciales deben proveerse via variables de entorno. No hay valores
+# por defecto: sin ellas, las rutas protegidas devuelven 503.
 
-_EXPORT_USER = os.environ.get('EXPORT_USER', 'codanor')
-_EXPORT_PASS = os.environ.get('EXPORT_PASS', 'legislacion2026')
+_EXPORT_USER = os.environ.get('EXPORT_USER')
+_EXPORT_PASS = os.environ.get('EXPORT_PASS')
 
 
 def _require_auth(f):
     """Decorador de autenticación HTTP Basic para rutas sensibles."""
     @wraps(f)
     def decorated(*args, **kwargs):
+        if not _EXPORT_USER or not _EXPORT_PASS:
+            log.error("EXPORT_USER/EXPORT_PASS no configuradas; ruta protegida deshabilitada")
+            return Response(
+                'Autenticación no configurada. Defina EXPORT_USER y EXPORT_PASS.',
+                503,
+            )
         auth = request.authorization
-        if not auth or auth.username != _EXPORT_USER or auth.password != _EXPORT_PASS:
+        valid = (
+            auth is not None
+            and secrets.compare_digest(auth.username or '', _EXPORT_USER)
+            and secrets.compare_digest(auth.password or '', _EXPORT_PASS)
+        )
+        if not valid:
             return Response(
                 'Acceso no autorizado. Introduce tus credenciales.',
                 401,
@@ -61,6 +75,26 @@ db = Database(config.get('database', {}))
 # Estado del scraping en background
 _scrape_status = {'running': False, 'last_result': None}
 
+# Cache en memoria para las alertas sectoriales (evita 10 peticiones HTTP
+# en vivo en cada carga de /alertas y /exportar).
+_ALERTS_CACHE_TTL = int(config.get('alertas_cache_ttl', 600) or 600)
+_alerts_cache = {'data': None, 'ts': 0.0}
+
+
+def get_alerts(force_refresh=False):
+    """Devuelve las alertas sectoriales usando cache con TTL."""
+    import time
+    now = time.time()
+    if (not force_refresh and _alerts_cache['data'] is not None
+            and (now - _alerts_cache['ts']) < _ALERTS_CACHE_TTL):
+        return _alerts_cache['data']
+
+    monitor = AlertsMonitor.from_config(config)
+    alerts = monitor.fetch_alerts()
+    _alerts_cache['data'] = alerts
+    _alerts_cache['ts'] = now
+    return alerts
+
 
 @app.route('/')
 def dashboard():
@@ -71,6 +105,7 @@ def dashboard():
         sources=stats['sources'],
         vigentes=stats['vigentes'],
         tramitacion=stats['tramitacion'],
+        changed=stats.get('changed', 0),
         recent=stats['recent'])
 
 
@@ -80,7 +115,8 @@ def legislacion():
     publications = db.get_publications_by_category(order_by=orden)
     dias_limite = (datetime.now() - timedelta(days=7)).strftime('%Y-%m-%d')
     return render_template('legislacion.html', publications=publications,
-                           now=datetime.now(), orden=orden, dias_limite=dias_limite)
+                           now=datetime.now(), orden=orden, dias_limite=dias_limite,
+                           categorias=DEFAULT_CATEGORIES)
 
 
 @app.route('/legislacion/<category>')
@@ -90,13 +126,13 @@ def legislacion_category(category):
     dias_limite = (datetime.now() - timedelta(days=7)).strftime('%Y-%m-%d')
     return render_template('legislacion.html', publications=publications,
                            filter_category=category, now=datetime.now(), orden=orden,
-                           dias_limite=dias_limite)
+                           dias_limite=dias_limite, categorias=DEFAULT_CATEGORIES)
 
 
 @app.route('/alertas')
 def alertas():
-    monitor = AlertsMonitor.from_config(config)
-    alerts = monitor.fetch_alerts()
+    force = request.args.get('refresh') == '1'
+    alerts = get_alerts(force_refresh=force)
     return render_template('alertas.html', alerts=alerts)
 
 
@@ -107,10 +143,7 @@ def _run_scrape():
     log.info("Scraping iniciado en segundo plano")
     try:
         scraper = NormMonitor.from_config(config)
-        categories = config.get('categorias') or [
-            'medio_ambiente', 'residuos', 'cambio_climatico',
-            'ciberseguridad', 'privacidad', 'seguridad_informacion'
-        ]
+        categories = config.get('categorias') or list(DEFAULT_CATEGORIES)
         publications = scraper.fetch_publications(categories)
 
         new_count = 0
@@ -119,7 +152,8 @@ def _run_scrape():
             if not db.publication_exists(pub['url']):
                 db.save_publication(pub)
                 new_count += 1
-            if pub.get('changed'):
+            elif pub.get('changed'):
+                db.mark_content_changed(pub['url'])
                 changed_count += 1
 
         _scrape_status['last_result'] = {
@@ -181,7 +215,7 @@ def exportar():
     Path(output_dir).mkdir(exist_ok=True)
     
     output_path = os.path.join(output_dir, f"Legislacion_Monitor_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx")
-    export_to_excel_formatted(db_path, output_path)
+    export_to_excel_formatted(db_path, output_path, alerts=get_alerts())
     
     return send_file(output_path, as_attachment=True)
 

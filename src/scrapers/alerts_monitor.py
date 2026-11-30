@@ -4,6 +4,8 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import List, Dict, Any, Optional
 import logging
 
+from src.scrapers.http_utils import is_safe_url
+
 logger = logging.getLogger(__name__)
 
 
@@ -59,6 +61,10 @@ class AlertsMonitor:
             'category': config.get('category', ''),
         }
         
+        if not is_safe_url(url):
+            logger.warning(f"  URL no segura, omitida: {config.get('name', '?')} ({url})")
+            return {**base_result, 'date': '', 'status': 'URL no valida'}
+        
         try:
             response = requests.get(url, headers=headers, timeout=15, allow_redirects=True)
             
@@ -82,6 +88,7 @@ class AlertsMonitor:
                     'status': f'Error {response.status_code}',
                 }
         except Exception as e:
+            logger.warning(f"  Error accediendo a {config.get('name', '?')} ({url}): {e}")
             return {
                 **base_result,
                 'date': '',

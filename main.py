@@ -13,7 +13,7 @@ from typing import Optional, List
 from src.scrapers.norm_monitor import NormMonitor
 from src.database import Database
 from src.notifier import Notifier
-from src.config import Config
+from src.config import Config, DEFAULT_CATEGORIES
 
 Path('logs').mkdir(exist_ok=True)
 
@@ -34,10 +34,7 @@ class LegislacionMonitor:
         self.db = Database(self.config.get('database', {}))
         self.notifier = Notifier(self.config.get('notifications', {}))
         self.scraper = NormMonitor.from_config(self.config)
-        self.all_categories = self.config.get('categorias') or [
-            'medio_ambiente', 'residuos', 'cambio_climatico',
-            'ciberseguridad', 'privacidad', 'seguridad_informacion'
-        ]
+        self.all_categories = self.config.get('categorias') or list(DEFAULT_CATEGORIES)
     
     def run(self, categories: Optional[List[str]] = None):
         """Execute monitoring for specified categories"""
@@ -48,6 +45,7 @@ class LegislacionMonitor:
         categories = categories or self.all_categories
         
         new_publications = []
+        changed_publications = []
         
         try:
             publications = self.scraper.fetch_publications(categories)
@@ -58,16 +56,20 @@ class LegislacionMonitor:
                     new_publications.append(pub)
                     logger.info(f"  Nueva publicacion: {pub['title']}")
                 elif pub.get('changed'):
+                    self.db.mark_content_changed(pub['url'])
+                    changed_publications.append(pub)
                     logger.info(f"  Cambio en contenido: {pub['title']}")
         except Exception as e:
             logger.error(f"Error al buscar: {e}")
         
-        if new_publications:
-            count = len(new_publications)
-            logger.info(f"Se encontraron {count} nueva(s) publicacion(es)")
-            self.notifier.send_notification(new_publications)
+        if new_publications or changed_publications:
+            logger.info(
+                f"Se encontraron {len(new_publications)} nueva(s) y "
+                f"{len(changed_publications)} con cambios"
+            )
+            self.notifier.send_notification(new_publications, changed_publications)
         else:
-            logger.info("No se encontraron nuevas publicaciones")
+            logger.info("No se encontraron nuevas publicaciones ni cambios")
         
         return new_publications
     

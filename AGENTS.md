@@ -81,3 +81,10 @@ Six categories: `medio_ambiente`, `residuos`, `cambio_climatico`, `cibersegurida
 - **Logger alias**: `main.py` uses `logger`, `web/app.py` uses `log`. Both are `logging.getLogger(__name__)`.
 - **`.gitignore` gaps**: `data/`, `output/`, `logs/` are NOT ignored — DB, hashes, exports, and log files are trackable by git.
 - **No git remote, no CI**: single branch `main`, purely local repo. No linters, no formatters, no type checkers.
+- **Categorías centralizadas**: `src/config.py` exporta `DEFAULT_CATEGORIES`. `main.py`, `web/app.py` y `legislacion.html` (vía la ruta) la reutilizan — no volver a hardcodear la lista.
+- **Validación SSRF**: `src/scrapers/http_utils.is_safe_url()` filtra esquemas no http(s) e IPs privadas/loopback. La usan `norm_monitor` y `alerts_monitor` antes de cada request.
+- **Cambios persistentes**: la tabla `publications` tiene `content_changed` y `last_checked` (migración idempotente en `_migrate_schema`). `mark_content_changed(url)` marca la norma; el dashboard muestra el contador y `legislacion.html` el badge "Cambio".
+- **Hash normalizado**: `norm_monitor._content_hash()` hashea el texto con espacios colapsados (`' '.join(text.split())`) para reducir falsos positivos de cambio.
+- **Caché de alertas**: `web/app.py` cachea `fetch_alerts()` en memoria con TTL `alertas_cache_ttl` (config.yaml, por defecto 600 s). `/alertas?refresh=1` fuerza recarga; `/exportar` reutiliza el caché (se pasa `alerts=` a `export_to_excel_formatted`).
+- **Credenciales /exportar**: solo por `EXPORT_USER`/`EXPORT_PASS` (env). Sin defaults; sin ellas devuelve 503. Comparación con `secrets.compare_digest`.
+- **Notifier con cambios**: `send_notification(publications, changed)` — segunda lista para normas existentes modificadas, renderizadas en sección aparte del email.

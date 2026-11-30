@@ -64,6 +64,26 @@ class TestDatabase(unittest.TestCase):
     def test_publication_not_exists(self):
         self.assertFalse(self.db.publication_exists('https://no-such-url.com'))
 
+    def test_mark_content_changed(self):
+        pub = self._sample_pub()
+        self.db.save_publication(pub)
+        self.db.mark_content_changed(pub['url'])
+        self.assertEqual(self.db.count_changed(), 1)
+        stats = self.db.get_stats()
+        self.assertEqual(stats['changed'], 1)
+
+    def test_clear_content_changed(self):
+        pub = self._sample_pub()
+        self.db.save_publication(pub)
+        self.db.mark_content_changed(pub['url'])
+        self.db.clear_content_changed(pub['url'])
+        self.assertEqual(self.db.count_changed(), 0)
+
+    def test_migration_idempotent(self):
+        # Reabrir la BD no debe fallar ni duplicar columnas
+        db2 = Database({'path': self.tmp.name})
+        self.assertEqual(db2.count_changed(), 0)
+
 
 if __name__ == '__main__':
     unittest.main()

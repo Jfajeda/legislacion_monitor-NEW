@@ -25,6 +25,12 @@
             <h3>{{ categories|length }}</h3>
             <p>Categorías</p>
         </div>
+        {% if changed %}
+        <div class="card orange">
+            <h3>{{ changed }}</h3>
+            <p>Con cambios detectados</p>
+        </div>
+        {% endif %}
     </div>
     
     <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px;">

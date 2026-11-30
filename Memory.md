@@ -1,11 +1,11 @@
 # Memory.md — legislacion_monitor
-> Ultima actualizacion: 2026-04-27
+> Ultima actualizacion: 2026-11-30
 
 ## Estado actual
 
-- **Fase**: Revisado, correcciones criticas aplicadas
-- **Ultimo cambio significativo**: SECRET_KEY, 127.0.0.1, pip auto-install eliminado (2026-04-27)
-- **Tamano**: 968 KB, 39 archivos (Python/HTML/Docs)
+- **Fase**: Mejoras de seguridad, funcionalidad, calidad y tests aplicadas
+- **Ultimo cambio significativo**: tanda de mejoras 2026-11-30 (ver abajo)
+- **Tamano**: ~970 KB (Python/HTML/Docs)
 
 ## Infraestructura
 
@@ -36,22 +36,38 @@
 2. Servidor cambiado de 0.0.0.0 a 127.0.0.1 (ALTO)
 3. pip auto-install eliminado en export_excel.py — ahora lanza ImportError claro (ALTO)
 
-### Pendiente de corregir
-- **CRITICO**: XSS en emails (src/notifier.py) — campos sin html.escape()
-- **CRITICO**: XSS en ejecutar.html (innerHTML con data.reason sin sanitizar)
-- **ALTO**: Sin CSRF en POST /ejecutar
-- **ALTO**: Endpoint /exportar sin autenticacion
-- **MEDIO**: SSRF potencial en URLs de config.yaml
+### Correcciones aplicadas (2026-10 / commit 30d4869)
+- XSS en emails (src/notifier.py) — html.escape() aplicado
+- XSS en ejecutar.html — escapeHtml() en innerHTML
+- CSRF en POST /ejecutar — cabecera X-Requested-With obligatoria
+- Auth Basic en /exportar
+
+### Mejoras aplicadas (2026-11-30)
+1. **Seguridad**: credenciales de /exportar solo por env vars (sin defaults publicos),
+   comparacion con secrets.compare_digest, y 503 si no estan configuradas.
+2. **Seguridad**: validacion de URLs (src/scrapers/http_utils.is_safe_url) contra SSRF
+   en norm_monitor y alerts_monitor (solo http/https, rechaza IPs privadas/loopback).
+3. **Funcionalidad**: persistencia de cambios de contenido — nuevas columnas
+   content_changed/last_checked (migracion idempotente), mark_content_changed(),
+   contador en dashboard y badge "Cambio" en legislacion.html.
+4. **Funcionalidad**: notifier envia tambien seccion de cambios en normas existentes.
+5. **Robustez**: hash de contenido sobre texto normalizado (menos falsos positivos).
+6. **Rendimiento**: cache en memoria (TTL alertas_cache_ttl) para /alertas y /exportar.
+7. **Calidad**: DEFAULT_CATEGORIES centralizado (config.py); eliminadas 3 duplicaciones.
+   Logging del error real en alerts_monitor. Lista blanca en order_by de la BD.
+8. **Tests**: de 8 a 31 (norm_monitor, alerts_monitor, notifier, app Flask, migracion BD).
+9. **Docs**: README reescrito (arquitectura real, 6 categorias); Memory actualizado.
 
 ## Pendiente
 
 - [x] ~~Revision de calidad y seguridad~~ (completada 2026-04-27)
-- [x] ~~SECRET_KEY + 127.0.0.1 + pip auto-install~~ (aplicado 2026-04-27)
-- [ ] Sanitizar HTML en emails del notifier (html.escape)
-- [ ] Sanitizar innerHTML en ejecutar.html (usar textContent)
-- [ ] Anadir CSRF al POST /ejecutar
-- [ ] Anadir autenticacion basica a /exportar
-- [ ] Ampliar cobertura de tests
+- [x] ~~XSS emails/ejecutar, CSRF /ejecutar, auth /exportar~~ (commit 30d4869)
+- [x] ~~Credenciales /exportar sin defaults + compare_digest~~ (2026-11-30)
+- [x] ~~Validacion SSRF de URLs~~ (2026-11-30)
+- [x] ~~Persistir y notificar cambios de normas~~ (2026-11-30)
+- [x] ~~Cache para /alertas y /exportar~~ (2026-11-30)
+- [x] ~~Ampliar cobertura de tests~~ (2026-11-30, 31 tests)
+- [x] ~~Actualizar README~~ (2026-11-30)
 - [ ] Crear repo en GitHub y subir
 - [ ] Conectar a SonarCloud
 

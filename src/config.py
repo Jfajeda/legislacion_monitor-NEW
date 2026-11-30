@@ -2,6 +2,13 @@ import yaml
 import os
 from typing import Any, Optional
 
+# Lista canonica de categorias monitoreadas. Fuente unica para evitar
+# duplicar la lista en main.py, web/app.py y la configuracion por defecto.
+DEFAULT_CATEGORIES = [
+    'medio_ambiente', 'residuos', 'cambio_climatico',
+    'ciberseguridad', 'privacidad', 'seguridad_informacion'
+]
+
 
 class Config:
     def __init__(self, config_path: str = "config.yaml"):
@@ -33,10 +40,7 @@ class Config:
                 }
             },
             'check_interval': 3600,
-            'categorias': [
-                'medio_ambiente', 'residuos', 'cambio_climatico',
-                'ciberseguridad', 'privacidad', 'seguridad_informacion'
-            ],
+            'categorias': list(DEFAULT_CATEGORIES),
             'normas': [],
             'alertas': [],
         }

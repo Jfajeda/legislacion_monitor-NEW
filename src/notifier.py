@@ -15,26 +15,30 @@ class Notifier:
         self.enabled = config.get('enabled', False)
         self.email_config = config.get('email', {})
     
-    def send_notification(self, publications: List[Dict[str, Any]]) -> bool:
-        """Send notification about new publications"""
+    def send_notification(self, publications: List[Dict[str, Any]],
+                          changed: List[Dict[str, Any]] = None) -> bool:
+        """Send notification about new publications and detected changes."""
+        changed = changed or []
         if not self.enabled:
             logger.info("Notificaciones deshabilitadas")
             return False
         
-        if not publications:
-            logger.info("No hay publicaciones para notificar")
+        if not publications and not changed:
+            logger.info("No hay publicaciones ni cambios para notificar")
             return False
         
         try:
-            subject = f"Nuevas Publicaciones Normativas ({len(publications)})"
-            body = self._format_email_body(publications)
+            total = len(publications) + len(changed)
+            subject = f"Novedades Normativas ({total})"
+            body = self._format_email_body(publications, changed)
             
             return self._send_email(subject, body)
         except Exception as e:
             logger.error(f"Error al enviar notificación: {e}")
             return False
     
-    def _format_email_body(self, publications: List[Dict[str, Any]]) -> str:
+    def _format_email_body(self, publications: List[Dict[str, Any]],
+                           changed: List[Dict[str, Any]] = None) -> str:
         """Format email body with publications"""
         body = """
 <html>
@@ -50,14 +54,14 @@ class Notifier:
 </head>
 <body>
     <div class="header">
-        <h2>Legislación Monitor - Nuevas Publicaciones</h2>
+        <h2>Legislación Monitor - Novedades</h2>
     </div>
-    <p>Se han detectado las siguientes nuevas publicaciones normativas:</p>
 """
-        
-        for pub in publications:
+        changed = changed or []
+
+        def _render(pub):
             safe_url = html_escape(pub.get('url', '#'), quote=True)
-            body += f"""
+            return f"""
     <div class="pub">
         <span class="source">{html_escape(pub.get('source', 'N/A').upper())}</span>
         <span class="category">{html_escape(pub.get('category', 'N/A'))}</span>
@@ -67,6 +71,16 @@ class Notifier:
         <p><a href="{safe_url}">Ver publicación completa</a></p>
     </div>
 """
+
+        if publications:
+            body += "<p>Se han detectado las siguientes nuevas publicaciones normativas:</p>"
+            for pub in publications:
+                body += _render(pub)
+
+        if changed:
+            body += "<h3>Cambios detectados en normas existentes</h3>"
+            for pub in changed:
+                body += _render(pub)
         
         body += """
     <hr>

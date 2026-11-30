@@ -1,8 +1,12 @@
 from pathlib import Path
 from datetime import datetime
 
-def export_to_excel_formatted(db_path: str, output_path: str = None):
-    """Export publications database to formatted Excel with two sheets"""
+def export_to_excel_formatted(db_path: str, output_path: str = None, alerts=None):
+    """Export publications database to formatted Excel with two sheets.
+
+    Si se pasa `alerts` (lista ya obtenida), se reutiliza en lugar de hacer
+    nuevas peticiones HTTP en vivo.
+    """
     
     try:
         import openpyxl
@@ -126,13 +130,14 @@ def export_to_excel_formatted(db_path: str, output_path: str = None):
     # ============ HOJA 2: ALERTAS SECTORIALES ============
     ws2 = wb.create_sheet("Alertas Sectoriales")
     
-    from src.scrapers.alerts_monitor import AlertsMonitor
-    from src.config import Config
-    
-    config_path = str(Path(db_path).parent.parent / 'config.yaml')
-    config = Config(config_path)
-    alert_monitor = AlertsMonitor.from_config(config)
-    alerts = alert_monitor.fetch_alerts()
+    if alerts is None:
+        from src.scrapers.alerts_monitor import AlertsMonitor
+        from src.config import Config
+
+        config_path = str(Path(db_path).parent.parent / 'config.yaml')
+        config = Config(config_path)
+        alert_monitor = AlertsMonitor.from_config(config)
+        alerts = alert_monitor.fetch_alerts()
     
     headers_alerts = ['Entidad', 'Nombre', 'Descripción', 'Categoría', 'Última verificación', 'Estado', 'URL']
     ws2.append(headers_alerts)

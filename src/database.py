@@ -39,6 +39,15 @@ class Database:
             conn.execute('CREATE INDEX IF NOT EXISTS idx_source ON publications(source)')
             conn.execute('CREATE INDEX IF NOT EXISTS idx_category ON publications(category)')
             conn.execute('CREATE INDEX IF NOT EXISTS idx_date ON publications(date)')
+            self._migrate_schema(conn)
+
+    def _migrate_schema(self, conn):
+        """Migracion idempotente: anade columnas nuevas si no existen."""
+        existing = {row['name'] for row in conn.execute('PRAGMA table_info(publications)')}
+        if 'content_changed' not in existing:
+            conn.execute('ALTER TABLE publications ADD COLUMN content_changed INTEGER DEFAULT 0')
+        if 'last_checked' not in existing:
+            conn.execute('ALTER TABLE publications ADD COLUMN last_checked TIMESTAMP')
     
     def save_publication(self, publication: Dict[str, Any]) -> int:
         """Save a new publication to database"""
@@ -141,12 +150,17 @@ class Database:
                 SELECT * FROM publications ORDER BY created_at DESC LIMIT 5
             ''').fetchall()
             
+            changed = conn.execute(
+                'SELECT COUNT(*) as c FROM publications WHERE content_changed = 1'
+            ).fetchone()['c']
+            
             return {
                 'total': total,
                 'categories': [dict(r) for r in categories],
                 'sources': [dict(r) for r in sources],
                 'vigentes': vigentes,
                 'tramitacion': tramitacion,
+                'changed': changed,
                 'recent': [dict(r) for r in recent],
             }
     
@@ -157,7 +171,13 @@ class Database:
         order_by: 'default' ordena por category/source/title,
                   'reciente' ordena por created_at DESC (últimas incorporaciones primero).
         """
-        order_clause = 'created_at DESC' if order_by == 'reciente' else 'category, source, title'
+        # Lista blanca: order_by nunca llega a la consulta; solo selecciona
+        # una clausula predefinida (no hay riesgo de inyeccion SQL).
+        allowed_orders = {
+            'reciente': 'created_at DESC',
+            'default': 'category, source, title',
+        }
+        order_clause = allowed_orders.get(order_by, allowed_orders['default'])
         with self._get_conn() as conn:
             if category:
                 rows = conn.execute(
@@ -170,6 +190,28 @@ class Database:
                 ).fetchall()
             return [dict(row) for row in rows]
     
+    def mark_content_changed(self, url: str):
+        """Marca una publicacion existente como cambiada y actualiza last_checked."""
+        with self._get_conn() as conn:
+            conn.execute(
+                'UPDATE publications SET content_changed = 1, last_checked = ? WHERE url = ?',
+                (datetime.now().strftime('%Y-%m-%d %H:%M:%S'), url)
+            )
+
+    def clear_content_changed(self, url: str):
+        """Limpia la marca de cambio de una publicacion."""
+        with self._get_conn() as conn:
+            conn.execute(
+                'UPDATE publications SET content_changed = 0 WHERE url = ?', (url,)
+            )
+
+    def count_changed(self) -> int:
+        """Numero de publicaciones con cambios de contenido pendientes."""
+        with self._get_conn() as conn:
+            return conn.execute(
+                'SELECT COUNT(*) as c FROM publications WHERE content_changed = 1'
+            ).fetchone()['c']
+
     def mark_as_notified(self, publication_ids: List[int]):
         """Mark publications as notified"""
         if not publication_ids:
