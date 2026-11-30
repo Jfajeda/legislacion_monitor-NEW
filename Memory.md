@@ -12,7 +12,7 @@
 | Elemento | Estado | Detalle |
 |----------|--------|---------|
 | Git | Si | Inicializado 2026-04-26 |
-| GitHub | **No** | Pendiente de crear repo y subir |
+| GitHub | Si | github.com/Jfajeda/legislacion_monitor-NEW (push 2026-11-30, commit fb19dcc) |
 | SonarCloud | **No** | Pendiente de conectar |
 | .gitignore | Si | Creado 2026-04-26 |
 | AGENTS.md | Si | Ya existe |
@@ -68,7 +68,7 @@
 - [x] ~~Cache para /alertas y /exportar~~ (2026-11-30)
 - [x] ~~Ampliar cobertura de tests~~ (2026-11-30, 31 tests)
 - [x] ~~Actualizar README~~ (2026-11-30)
-- [ ] Crear repo en GitHub y subir
+- [x] ~~Crear repo en GitHub y subir~~ (2026-11-30, origin/main = fb19dcc)
 - [ ] Conectar a SonarCloud
 
 ## Notas y descubrimientos
