@@ -13,7 +13,7 @@
 |----------|--------|---------|
 | Git | Si | Inicializado 2026-04-26 |
 | GitHub | Si | github.com/Jfajeda/legislacion_monitor-NEW (push 2026-11-30, commit fb19dcc) |
-| SonarCloud | **No** | Pendiente de conectar |
+| SonarCloud | Si | Conectado 2026-12-01. Proyecto Jfajeda_legislacion-monitor (org jfajeda). Analisis manual con `npx @sonar/scan` |
 | .gitignore | Si | Creado 2026-04-26 |
 | AGENTS.md | Si | Ya existe |
 | Memory.md | Si | Este archivo |
@@ -69,7 +69,21 @@
 - [x] ~~Ampliar cobertura de tests~~ (2026-11-30, 31 tests)
 - [x] ~~Actualizar README~~ (2026-11-30)
 - [x] ~~Crear repo en GitHub y subir~~ (2026-11-30, origin/main = fb19dcc)
-- [ ] Conectar a SonarCloud
+- [x] ~~Conectar a SonarCloud~~ (2026-12-01, primer analisis: 2 bugs, 4 vuln, 25 smells)
+
+## Primer analisis SonarCloud (2026-12-01)
+
+Dashboard: https://sonarcloud.io/dashboard?id=Jfajeda_legislacion-monitor
+Rating: Fiabilidad C, Seguridad D, Mantenibilidad A. 2239 LoC, 0% duplicado, coverage 0%.
+
+Pendientes de revisar/corregir:
+- Vuln CSRF web/app.py:33 (CRITICAL) — probable falso positivo: se mitiga con cabecera
+  X-Requested-With en /ejecutar; revisar en SonarCloud y marcar safe o documentar.
+- Vuln path traversal config.py:21 (--config) y connection string export_csv/export_excel
+  (db_path por argumento) — rutas locales controladas, evaluar.
+- 2 bugs CSS dashboard.html (falta familia de fuente generica de respaldo).
+- Smells: usar logging.exception() en except (6x), declarar methods en @app.route (6x),
+  reducir complejidad cognitiva (export_excel), varios menores JS/CSS.
 
 ## Notas y descubrimientos
 
