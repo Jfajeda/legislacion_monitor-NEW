@@ -1,10 +1,10 @@
 # Memory.md — legislacion_monitor
-> Ultima actualizacion: 2026-11-30
+> Ultima actualizacion: 2026-12-01
 
 ## Estado actual
 
-- **Fase**: Mejoras de seguridad, funcionalidad, calidad y tests aplicadas
-- **Ultimo cambio significativo**: tanda de mejoras 2026-11-30 (ver abajo)
+- **Fase**: Operativo. GitHub + SonarCloud conectados, lanzador en Escritorio
+- **Ultimo cambio significativo**: lanzador .command + credenciales /exportar (2026-12-01)
 - **Tamano**: ~970 KB (Python/HTML/Docs)
 
 ## Infraestructura
@@ -70,6 +70,27 @@
 - [x] ~~Actualizar README~~ (2026-11-30)
 - [x] ~~Crear repo en GitHub y subir~~ (2026-11-30, origin/main = fb19dcc)
 - [x] ~~Conectar a SonarCloud~~ (2026-12-01, primer analisis: 2 bugs, 4 vuln, 25 smells)
+- [x] ~~Lanzador .command en Escritorio~~ (2026-12-01)
+- [x] ~~Habilitar /exportar con credenciales~~ (2026-12-01)
+- [ ] **CAMBIAR EXPORT_PASS** — la contrasena actual es temporal (se escribio en chat)
+
+## Lanzador de escritorio y credenciales /exportar (2026-12-01)
+
+- **Lanzador**: `~/Desktop/CODANOR - Legislacion.command` (doble clic). Patron robusto como
+  los demas lanzadores CODANOR: verifica proyecto/python3/deps, libera puerto 8080, abre
+  navegador en http://localhost:8080 y arranca `python3 web/app.py`. Hace
+  `source "$HOME/.bash_profile"` para cargar las credenciales de exportar.
+- **Icono**: estilo CODANOR (squircle degradado #178DC2->#12A79D, borde blanco, letra "L"
+  + balanza de justicia). Ficheros en `~/Proyectos/launcher-icons/legislacion-1024.png` y
+  `legislacion.icns` (carpeta no versionada). Aplicado via AppleScript/NSWorkspace.
+- **Credenciales /exportar**: definidas en `~/.bash_profile` como `EXPORT_USER` y
+  `EXPORT_PASS` (NO en el repo ni en el .command). Usuario actual: jfajeda@codanor.com.
+  `EXPORT_PASS` usa comillas SIMPLES (la contrasena lleva '!', que en comillas dobles
+  activaria expansion de historial en bash).
+- **Como cambiar la contrasena**: editar `EXPORT_PASS` en `~/.bash_profile`, guardar y
+  relanzar la app con el .command. Cambio inmediato (Basic Auth, sin sesiones).
+- **Nota de seguridad**: la contrasena actual es TEMPORAL — aparecio en el chat; cambiarla.
+- Verificado: /exportar sin credenciales -> 401; con credenciales -> 200 + .xlsx valido.
 
 ## Primer analisis SonarCloud (2026-12-01)
 
