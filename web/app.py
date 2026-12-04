@@ -238,5 +238,8 @@ def exportar():
 
 
 if __name__ == '__main__':
-    print("Abriendo navegador en http://localhost:8080")
-    app.run(host='127.0.0.1', port=8080, debug=False)
+    # Servir en 0.0.0.0 para que otros consultores accedan por LAN (igual que el
+    # resto de servidores CODANOR). /exportar sigue protegido con credenciales;
+    # el resto (consulta de legislacion) queda visible en la red local.
+    print("Servidor en http://0.0.0.0:8080 (accesible por LAN)")
+    app.run(host='0.0.0.0', port=8080, debug=False)

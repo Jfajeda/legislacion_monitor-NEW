@@ -24,11 +24,16 @@ la vista de Legislacion Monitor filtrada por el marco de esa app.
 - 9 tests nuevos (tests/test_marcos.py). Total suite: 40 tests OK.
 - URL de enlace para las apps: http://localhost:8080/legislacion?marco=<ISO27001|ENS|...>
 
-**Fase 2 (pendiente, en Plataforma_Seguimiento_Proyectos):**
-- Anadir tarjeta/boton "Requisitos Legales" en una app piloto (ENS o ISO27001) que abra
-  la URL anterior, y propagar al resto segun PROPAGATION_RULES.md.
+**Fase 2 (en curso):**
+- Legislacion Monitor ahora sirve en 0.0.0.0:8080 (accesible por LAN) para que otros
+  consultores vean la legislacion al revisar un proyecto. /exportar sigue protegido.
+- App ISO27001-SGSI: tarjeta "Requisitos Legales" en phase2-consulting.js que abre
+  http://192.168.3.168:8080/legislacion?marco=ISO27001 (IP pc-3, constante editable).
+- Pendiente: propagar la tarjeta a las otras 8 apps segun PROPAGATION_RULES.md.
 - La legislacion cambia a diario: alta de leyes nuevas sigue siendo manual en config.yaml
   (solo requiere 'category'); los cambios de contenido ya se detectan (hash + badge Cambio).
+- OJO IP: la del hub es 192.168.3.168 (pc-3) pero puede cambiar; si cambia, editar la
+  constante en phase2-consulting.js. (En esta sesion la Mac tenia 172.20.10.2 - hotspot.)
 
 ## Infraestructura
 
