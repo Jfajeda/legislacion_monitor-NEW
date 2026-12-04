@@ -19,7 +19,10 @@ from pathlib import Path
 from src.scrapers.norm_monitor import NormMonitor
 from src.scrapers.alerts_monitor import AlertsMonitor
 from src.database import Database
-from src.config import Config, DEFAULT_CATEGORIES
+from src.config import (
+    Config, DEFAULT_CATEGORIES, MARCOS,
+    marcos_de_categoria, categorias_de_marco,
+)
 
 # --- Logging --------------------------------------------------------------
 
@@ -109,24 +112,38 @@ def dashboard():
         recent=stats['recent'])
 
 
+def _attach_marcos(publications):
+    """Anade a cada publicacion su lista de marcos (derivada de la categoria)."""
+    for pub in publications:
+        pub['marcos'] = marcos_de_categoria(pub.get('category', ''))
+    return publications
+
+
 @app.route('/legislacion')
 def legislacion():
     orden = request.args.get('orden', 'default')
+    marco = request.args.get('marco')
     publications = db.get_publications_by_category(order_by=orden)
+    publications = _attach_marcos(publications)
+    if marco:
+        publications = [p for p in publications if marco in p['marcos']]
     dias_limite = (datetime.now() - timedelta(days=7)).strftime('%Y-%m-%d')
     return render_template('legislacion.html', publications=publications,
                            now=datetime.now(), orden=orden, dias_limite=dias_limite,
-                           categorias=DEFAULT_CATEGORIES)
+                           categorias=DEFAULT_CATEGORIES, marcos=MARCOS,
+                           filter_marco=marco)
 
 
 @app.route('/legislacion/<category>')
 def legislacion_category(category):
     orden = request.args.get('orden', 'default')
     publications = db.get_publications_by_category(category, order_by=orden)
+    publications = _attach_marcos(publications)
     dias_limite = (datetime.now() - timedelta(days=7)).strftime('%Y-%m-%d')
     return render_template('legislacion.html', publications=publications,
                            filter_category=category, now=datetime.now(), orden=orden,
-                           dias_limite=dias_limite, categorias=DEFAULT_CATEGORIES)
+                           dias_limite=dias_limite, categorias=DEFAULT_CATEGORIES,
+                           marcos=MARCOS)
 
 
 @app.route('/alertas')

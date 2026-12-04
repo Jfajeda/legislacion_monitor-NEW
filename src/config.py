@@ -9,6 +9,69 @@ DEFAULT_CATEGORIES = [
     'ciberseguridad', 'privacidad', 'seguridad_informacion'
 ]
 
+# Marcos de gestion (apps ISO/ENS) que exigen vigilancia de requisitos legales.
+MARCOS = [
+    'ISO9001', 'ISO14001', 'ISO27001', 'ISO27701',
+    'ISO42001', 'ENS', 'TISAX', 'RGPD',
+]
+
+# Marcos transversales: aplican a TODAS las normas por su naturaleza.
+# ISO9001 exige identificar todos los requisitos legales del producto/servicio;
+# ISO42001 (IA) cruza con privacidad, seguridad y gobernanza.
+MARCOS_TRANSVERSALES = ['ISO9001', 'ISO42001']
+
+# Mapeo por defecto categoria -> marcos "naturales" (sin los transversales).
+# Al anadir una ley nueva basta con ponerle su 'category' y queda clasificada.
+# Se puede sobrescribir por norma con un campo explicito 'marcos' en config.yaml.
+CATEGORIA_MARCOS = {
+    'medio_ambiente': ['ISO14001'],
+    'residuos': ['ISO14001'],
+    'cambio_climatico': ['ISO14001'],
+    'ciberseguridad': ['ISO27001', 'ENS', 'TISAX'],
+    'seguridad_informacion': ['ISO27001', 'ENS', 'TISAX'],
+    'privacidad': ['RGPD', 'ISO27701'],
+}
+
+
+def marcos_de_norma(norma: dict) -> list:
+    """Devuelve los marcos que exigen vigilar una norma.
+
+    Usa el campo 'marcos' de la norma si esta definido (override manual);
+    en caso contrario lo deduce de su 'category'. Siempre anade los marcos
+    transversales (ISO9001, ISO42001). Resultado ordenado y sin duplicados.
+    """
+    explicit = norma.get('marcos')
+    if explicit:
+        base = list(explicit)
+    else:
+        base = list(CATEGORIA_MARCOS.get(norma.get('category', ''), []))
+    for m in MARCOS_TRANSVERSALES:
+        if m not in base:
+            base.append(m)
+    # Ordenar segun el orden canonico de MARCOS
+    return sorted(base, key=lambda m: MARCOS.index(m) if m in MARCOS else 99)
+
+
+def marcos_de_categoria(category: str) -> list:
+    """Marcos aplicables a una categoria (sin override por norma).
+
+    Util para vistas que solo disponen de la categoria (p. ej. la BD).
+    Incluye siempre los marcos transversales.
+    """
+    base = list(CATEGORIA_MARCOS.get(category or '', []))
+    for m in MARCOS_TRANSVERSALES:
+        if m not in base:
+            base.append(m)
+    return sorted(base, key=lambda m: MARCOS.index(m) if m in MARCOS else 99)
+
+
+def categorias_de_marco(marco: str) -> list:
+    """Categorias cuyas normas aplican a un marco dado."""
+    if marco in MARCOS_TRANSVERSALES:
+        # Transversal: aplica a todas las categorias
+        return list(DEFAULT_CATEGORIES)
+    return [cat for cat, marcos in CATEGORIA_MARCOS.items() if marco in marcos]
+
 
 class Config:
     def __init__(self, config_path: str = "config.yaml"):

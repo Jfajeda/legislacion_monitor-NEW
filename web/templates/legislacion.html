@@ -36,20 +36,39 @@
         background: var(--azul-principal); color: #fff; border-color: var(--azul-principal);
     }
     .fecha-incorporacion { font-size: 0.8rem; color: var(--texto-claro); white-space: nowrap; }
+    .filters-marco { margin-top: 8px; align-items: center; }
+    .filters-label { font-size: 0.8rem; color: var(--texto-claro); font-weight: 600; margin-right: 4px; }
+    .marcos-cell { white-space: normal; }
+    .badge.marco {
+        background: #eef2f7; color: var(--azul-oscuro); border: 1px solid var(--gris-borde);
+        font-size: 0.65rem; padding: 2px 6px; margin: 1px; display: inline-block;
+    }
+    .badge.marco.marco-activo {
+        background: var(--azul-principal); color: #fff; border-color: var(--azul-principal);
+    }
 </style>
 <div class="page-header">
     <div class="container">
-        <h1>Legislación</h1>
-        <p>{% if filter_category %}Categoría: {{ filter_category }}{% else %}Todas las normas monitoreadas{% endif %}</p>
+        <h1>{% if filter_marco %}Requisitos Legales — {{ filter_marco }}{% else %}Legislación{% endif %}</h1>
+        <p>{% if filter_marco %}Legislación aplicable al marco {{ filter_marco }}{% elif filter_category %}Categoría: {{ filter_category }}{% else %}Todas las normas monitoreadas{% endif %}</p>
     </div>
 </div>
 <div class="container">
     <div class="filters">
-        <a href="/legislacion{{ '?orden=' + orden if orden != 'default' else '' }}" class="{{ 'active' if not filter_category else '' }}">Todas</a>
+        <a href="/legislacion{{ '?orden=' + orden if orden != 'default' else '' }}" class="{{ 'active' if not filter_category and not filter_marco else '' }}">Todas</a>
         {% for cat in categorias %}
         <a href="/legislacion/{{ cat }}{{ '?orden=' + orden if orden != 'default' else '' }}" class="{{ 'active' if filter_category == cat else '' }}">{{ cat|replace('_', ' ')|title }}</a>
         {% endfor %}
     </div>
+
+    {% if marcos %}
+    <div class="filters filters-marco">
+        <span class="filters-label">Marco:</span>
+        {% for m in marcos %}
+        <a href="/legislacion?marco={{ m }}{{ '&orden=' + orden if orden != 'default' else '' }}" class="{{ 'active' if filter_marco == m else '' }}">{{ m }}</a>
+        {% endfor %}
+    </div>
+    {% endif %}
 
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
         <div class="orden-links">
@@ -69,6 +88,7 @@
                     <th>Fuente</th>
                     <th>Título</th>
                     <th>Categoría</th>
+                    <th>Marcos</th>
                     <th>Fecha</th>
                     <th>Vigente</th>
                     <th>N Norma</th>
@@ -92,6 +112,11 @@
                         {% endif %}
                     </td>
                     <td><span class="badge {{ pub['category'] }}">{{ pub['category'] }}</span></td>
+                    <td class="marcos-cell">
+                        {% for m in pub['marcos'] %}
+                        <span class="badge marco {{ 'marco-activo' if m == filter_marco else '' }}">{{ m }}</span>
+                        {% endfor %}
+                    </td>
                     <td>{{ pub['date'] if pub['date'] else 'Pendiente' }}</td>
                     <td>
                         {% if pub['vigente'] == 'En tramitación' %}

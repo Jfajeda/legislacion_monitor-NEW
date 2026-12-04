@@ -1,11 +1,34 @@
 # Memory.md — legislacion_monitor
-> Ultima actualizacion: 2026-12-01
+> Ultima actualizacion: 2026-12-04
 
 ## Estado actual
 
-- **Fase**: Operativo. GitHub + SonarCloud conectados, lanzador en Escritorio
-- **Ultimo cambio significativo**: lanzador .command + credenciales /exportar (2026-12-01)
+- **Fase**: Operativo + Fase 1 "requisitos legales por marco" (motor/vista) hecha
+- **Ultimo cambio significativo**: vista /legislacion?marco=XXX para apps ISO/ENS (2026-12-04)
 - **Tamano**: ~970 KB (Python/HTML/Docs)
+
+## Integracion con apps ISO/ENS — requisitos legales (2026-12-04)
+
+Objetivo: cada proyecto/cliente de las apps ISO/ENS (Plataforma_Seguimiento_Proyectos)
+debe poder consultar y auditar la legislacion que le aplica. Enfoque elegido: un boton
+"Requisitos Legales" en cada app (patron igual al de "Analisis de Riesgos") que ENLAZA a
+la vista de Legislacion Monitor filtrada por el marco de esa app.
+
+**Fase 1 (hecha, en este repo):**
+- `src/config.py`: MARCOS (8), MARCOS_TRANSVERSALES (ISO9001, ISO42001 en TODAS),
+  CATEGORIA_MARCOS (mapeo por categoria), y helpers marcos_de_norma / marcos_de_categoria
+  / categorias_de_marco. Mapeo AUTOMATICO por categoria + override opcional por norma.
+- `web/app.py`: /legislacion?marco=XXX filtra; _attach_marcos() deriva marcos de la categoria.
+- `legislacion.html`: barra de filtro por marco, columna "Marcos", titulo "Requisitos
+  Legales — <marco>".
+- 9 tests nuevos (tests/test_marcos.py). Total suite: 40 tests OK.
+- URL de enlace para las apps: http://localhost:8080/legislacion?marco=<ISO27001|ENS|...>
+
+**Fase 2 (pendiente, en Plataforma_Seguimiento_Proyectos):**
+- Anadir tarjeta/boton "Requisitos Legales" en una app piloto (ENS o ISO27001) que abra
+  la URL anterior, y propagar al resto segun PROPAGATION_RULES.md.
+- La legislacion cambia a diario: alta de leyes nuevas sigue siendo manual en config.yaml
+  (solo requiere 'category'); los cambios de contenido ya se detectan (hash + badge Cambio).
 
 ## Infraestructura
 

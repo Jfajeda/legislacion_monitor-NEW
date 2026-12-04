@@ -22,6 +22,16 @@ Stack: Python 3.11 + Flask + SQLite. Todo el texto en español.
 Las seis categorías son: `medio_ambiente`, `residuos`, `cambio_climatico`,
 `ciberseguridad`, `privacidad`, `seguridad_informacion`.
 
+### Requisitos legales por marco (ISO/ENS)
+
+Cada norma se asocia automáticamente a los **marcos de gestión** que la exigen,
+a partir de su categoría (más ISO9001 e ISO42001, que aplican a todas por ser
+transversales). La vista `/legislacion?marco=ISO27001` muestra la legislación
+aplicable a un marco concreto, lista para auditoría. Esta es la URL que las apps
+ISO/ENS (en `Plataforma_Seguimiento_Proyectos/`) enlazan desde su botón
+"Requisitos Legales". El mapeo vive en `src/config.py` (`CATEGORIA_MARCOS`) y se
+puede sobrescribir por norma con un campo `marcos:` en `config.yaml`.
+
 > **config.yaml es la única fuente de verdad** del catálogo de normas y alertas.
 > No se hardcodean listas de normas en Python.
 
@@ -77,6 +87,7 @@ python3 web/app.py      # http://localhost:8080
 | GET | `/` | Dashboard con estadísticas |
 | GET | `/legislacion` | Tabla de todas las publicaciones |
 | GET | `/legislacion/<categoria>` | Filtrado por categoría |
+| GET | `/legislacion?marco=ISO27001` | Requisitos legales por marco ISO/ENS (ISO9001, ISO14001, ISO27001, ISO27701, ISO42001, ENS, TISAX, RGPD) |
 | GET | `/alertas` | Estado de las fuentes (con caché; `?refresh=1` fuerza) |
 | GET/POST | `/ejecutar` | Lanza el scraping en segundo plano (POST requiere cabecera AJAX) |
 | GET | `/estado-scraping` | JSON de estado para el polling del frontend |
